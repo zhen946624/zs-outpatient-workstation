@@ -32,8 +32,28 @@
 .print-content p { margin: 0 0 8px; }
 .rx-scan { border: 0; background: transparent; color: #35afba; }
 .check { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
-.anticon { display: inline-flex; align-items: center; line-height: 0; }
-.anticon svg { display: block; }
+.anticon { display: inline-flex; align-items: center; color: inherit; font-style: normal; line-height: 0; text-align: center; vertical-align: -0.125em; }
+.anticon svg { display: inline-block; }
+button.settings {
+  width: 20px;
+  min-width: 20px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #3c4450;
+  font-size: 18px;
+  line-height: 1;
+}
+button.settings .anticon,
+button.settings svg {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
 [hidden] { display: none !important; }
 .category-actions > button[aria-pressed="true"] {
   color: #127f69;

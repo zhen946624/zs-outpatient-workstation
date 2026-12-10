@@ -27,5 +27,5 @@ function icon(name, extra) {
   const paths = ICON_PATHS[name] || ICON_PATHS.down;
   const cls = "anticon anticon-" + name + (extra ? " " + extra : "");
   return '<span role="img" aria-label="' + name + '" class="' + cls + '"><svg viewBox="64 64 896 896" focusable="false" width="1em" height="1em" fill="currentColor" aria-hidden="true">' +
-    paths.map((d) => '<path d="' + d + '"></path>').join("") + "</svg></span>";
+    paths.map((d) => '<path fill-rule="evenodd" d="' + d + '"></path>').join("") + "</svg></span>";
 }
