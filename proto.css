@@ -1,0 +1,67 @@
+.record-entry { position: relative; }
+.record-choices {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(640px, 70vw);
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px 10px 12px;
+  border: 1px solid #dfe5ef;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(28, 36, 48, .12);
+}
+.complaint-group { display: grid; grid-template-columns: 72px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #e6ebf2; }
+.complaint-group b { color: #303844; font-size: 13px; }
+.complaint-terms, .record-choices[role="listbox"] { display: flex; flex-wrap: wrap; gap: 6px; }
+.complaint-terms button, .record-choices[role="listbox"] button {
+  border: 0;
+  background: transparent;
+  color: #3c4654;
+  padding: 2px 4px;
+}
+.complaint-terms button:hover, .record-choices[role="listbox"] button:hover { color: #127f69; }
+.choice-close { display: block; margin: 8px auto 0; height: 28px; padding: 0 16px; border: 1px solid #9adccc; border-radius: 14px; background: #fff; color: #127f69; }
+.options { display: grid; gap: 8px; margin-top: 10px; }
+.option { display: flex; align-items: center; gap: 8px; }
+.option b { margin-left: auto; color: #303844; }
+.search-line, .stack { display: grid; gap: 6px; }
+.search-line input, .form-fields input, .form-fields select, .stack textarea { width: 100%; }
+.print-content p { margin: 0 0 8px; }
+.rx-scan { border: 0; background: transparent; color: #35afba; }
+.check { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+.anticon { display: inline-flex; align-items: center; line-height: 0; }
+.anticon svg { display: block; }
+[hidden] { display: none !important; }
+.category-actions > button[aria-pressed="true"] {
+  color: #127f69;
+  border-color: var(--green);
+  background: #edf9f6;
+}
+.toast[hidden] { display: none !important; }
+#visit[hidden], #archive[hidden] { display: none !important; }
+.queue-patient { cursor: default; }
+.online-entries { display: grid; gap: 6px; margin: 0; padding: 4px 7px 6px; list-style: none; }
+.online-status-tabs {
+  display: flex;
+  gap: 18px;
+  padding: 0 12px;
+  border-bottom: 1px solid #d8d8d8;
+  background: #fff;
+}
+.online-status-tabs button {
+  min-height: 36px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #4f5f74;
+}
+.online-status-tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--green);
+  color: #127f69;
+  font-weight: 600;
+}
