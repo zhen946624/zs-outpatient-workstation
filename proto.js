@@ -158,7 +158,6 @@ function render() {
             <div class="patient-list-filter">
               <div class="patient-list-channels" role="group" aria-label="就诊方式">
                 <button type="button" data-channel="门诊" aria-pressed="true">门诊</button>
-                <button type="button" data-channel="网诊" aria-pressed="false">网诊</button>
               </div>
               <time datetime="2026-12-07">${icon("calendar")}2026-12-07</time>
             </div>
