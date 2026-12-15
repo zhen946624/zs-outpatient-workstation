@@ -32,6 +32,36 @@
 .print-content p { margin: 0 0 8px; }
 .rx-scan { border: 0; background: transparent; color: #35afba; }
 .check { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+.queue-list { margin: 0; padding: 0; list-style: none; }
+.queue-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid #f0f1f3;
+  border-radius: 0;
+  background: #fff;
+  color: #2a2a2a;
+  font-weight: 400;
+  text-align: left;
+}
+.queue-row.current { background: #f7fbfa; }
+.queue-row .avatar { width: 18px; flex: 0 0 18px; color: #4c9bff; font-size: 16px; }
+.queue-row .avatar.female { color: #f08aa0; }
+.queue-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-row .meta { display: flex; gap: 10px; color: #8b95a3; font-size: 13px; font-weight: 400; }
+button.queue-toggle {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  left: calc(100% - 14px);
+}
 .anticon { display: inline-flex; align-items: center; color: inherit; font-style: normal; line-height: 0; text-align: center; vertical-align: -0.125em; }
 .anticon svg { display: inline-block; }
 button.settings {

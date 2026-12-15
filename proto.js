@@ -84,11 +84,25 @@ const onlinePatients = [
   { name: "测试患者丙", status: "问诊中", kind: "复诊图文", clinic: "复诊室", gender: "女", age: "27岁", phone: "137****6630", note: "按上次约定复诊，想反馈近期情况。", messages: [["患者", "您好，我预约了图文复诊，想继续上次的咨询。"], ["医生", "谢谢您的配合。"]] }
 ];
 
+const queuePatients = [
+  ["张品杰", "男", "138****2101", "A001", 36],
+  ["王凯乐", "男", "139****2102", "A002", 28],
+  ["王志强", "女", "137****2103", "A003", 41],
+  ["杨华", "女", "136****2104", "A004", 33],
+  ["张白鸽", "女", "135****2105", "A005", 29],
+  ["张涵", "男", "158****2106", "A006", 24],
+  ["刘永梅", "女", "159****2107", "A007", 52],
+  ["朱凯迪", "男", "150****2108", "A008", 19],
+  ["朱彦飞", "男", "151****2109", "A009", 45]
+].map(([name, gender, phone, no, age]) => ({ name, gender, phone, no, age, date: "2026-12-15", status: "已诊" }));
+
 const state = {
   page: "门诊",
   channel: "门诊",
   onlineStatus: "问诊中",
   queueOpen: true,
+  queueIndex: 0,
+  queueQuery: "",
   histOpen: 0,
   historyOn: true,
   rx: "",
@@ -97,7 +111,7 @@ const state = {
   fees: [],
   finished: false,
   visitNo: 14,
-  patientName: "演示患者",
+  patientName: "张品杰",
   files: [],
   archiveQuery: "",
   archiveFilter: false,
@@ -154,12 +168,12 @@ function render() {
         <div class="patient-list-dock">
           <button type="button" class="queue-toggle" id="queueToggle" aria-label="收起患者列表">${icon("left")}</button>
           <aside class="patient-list">
-            <div class="patient-list-search"><label>${icon("search")}<input id="queueSearch" aria-label="搜索患者" placeholder="姓名/手机号" type="search"></label></div>
+            <div class="patient-list-search"><label>${icon("search")}<input id="queueSearch" aria-label="搜索患者" placeholder="姓名/手机号/诊号" type="search"></label></div>
             <div class="patient-list-filter">
               <div class="patient-list-channels" role="group" aria-label="就诊方式">
-                <button type="button" data-channel="门诊" aria-pressed="true">门诊</button>
+                <button type="button" data-channel="门诊" aria-pressed="true">全部</button>
               </div>
-              <time datetime="2026-12-07">${icon("calendar")}2026-12-07</time>
+              <time datetime="2026-12-15">${icon("calendar")}2026-12-15</time>
             </div>
             <div class="online-status-tabs" id="onlineStatusTabs" role="tablist" aria-label="问诊状态" hidden></div>
             <div class="patient-list-entries" id="queueEntries"></div>
@@ -194,12 +208,16 @@ function renderQueue() {
   const tabs = $("onlineStatusTabs");
   tabs.hidden = clinic;
   if (clinic) {
-    $("queueEntries").innerHTML = `
-      <div class="queue-patient" aria-current="true">
-        <span class="queue-patient-icon">${icon("user")}</span>
-        <span class="queue-patient-name" title="${state.patientName}">${state.patientName}</span>
-        <span>${state.finished ? "已完成" : "草稿"}</span>
-      </div>`;
+    const q = state.queueQuery.trim().toLowerCase();
+    const rows = queuePatients.map((item, index) => ({ item, index })).filter(({ item }) =>
+      !q || item.name.toLowerCase().includes(q) || item.phone.toLowerCase().includes(q) || item.no.toLowerCase().includes(q)
+    );
+    $("queueEntries").innerHTML = rows.length ? `<ul class="queue-list">${rows.map(({ item, index }) => `
+      <li><button type="button" class="queue-row${index === state.queueIndex ? " current" : ""}" data-queue="${index}" aria-current="${index === state.queueIndex ? "true" : "false"}">
+        <span class="avatar ${item.gender === "女" ? "female" : "male"}">${icon("user")}</span>
+        <span class="name">${item.name}</span>
+        <span class="meta"><time>${item.date}</time><span>${item.status}</span></span>
+      </button></li>`).join("")}</ul>` : `<p class="empty">暂无匹配的患者</p>`;
     return;
   }
   const counts = { "问诊中": 0, "已结束": 0 };
@@ -231,10 +249,10 @@ function renderClinic() {
       </div>
       <div class="visit-body">
         <div class="patient-summary">
-          <span class="patient-name" id="visitName">${state.patientName}</span>
-          <select aria-label="性别" id="visitGender"><option>男</option><option>女</option><option>未填写</option></select>
-          <span id="ageY">32</span><span class="unit">岁</span><span id="ageM">4</span><span class="unit">月</span><span id="ageD">23</span><span class="unit">天</span>
-          <span class="phone" id="visitPhone">138****0000</span>
+          <span class="patient-name" id="visitName">${queuePatients[state.queueIndex].name}</span>
+          <select aria-label="性别" id="visitGender"><option ${queuePatients[state.queueIndex].gender === "男" ? "selected" : ""}>男</option><option ${queuePatients[state.queueIndex].gender === "女" ? "selected" : ""}>女</option><option>未填写</option></select>
+          <span id="ageY">${queuePatients[state.queueIndex].age}</span><span class="unit">岁</span><span id="ageM">0</span><span class="unit">月</span><span id="ageD">0</span><span class="unit">天</span>
+          <span class="phone" id="visitPhone">${queuePatients[state.queueIndex].phone}</span>
           <button type="button" class="close-patient" id="switchBtn" aria-label="更换患者">${icon("close-circle")}</button>
         </div>
         <div class="visit-selects">
@@ -489,6 +507,19 @@ function showPage(name) {
   }
 }
 
+function selectQueuePatient(index) {
+  const item = queuePatients[index];
+  if (!item) return;
+  state.queueIndex = index;
+  state.patientName = item.name;
+  renderQueue();
+  const name = $("visitName");
+  if (!name) return;
+  name.textContent = item.name;
+  $("visitGender").value = item.gender;
+  $("visitPhone").textContent = item.phone;
+  $("ageY").textContent = item.age;
+}
 function setChannel(name) {
   state.channel = name;
   document.querySelectorAll("[data-channel]").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.channel === name)));
@@ -562,6 +593,10 @@ function bind() {
     $("queueToggle").setAttribute("aria-label", state.queueOpen ? "收起患者列表" : "展开患者列表");
     $("queueToggle").innerHTML = icon(state.queueOpen ? "left" : "right");
   };
+  $("queueSearch").addEventListener("input", (event) => {
+    state.queueQuery = event.target.value;
+    renderQueue();
+  });
   $("callBtn").onclick = () => toast("暂无待叫号患者");
   $("visit").addEventListener("mousedown", (event) => {
     if (event.target.closest(".record-choices")) event.preventDefault();
@@ -626,6 +661,8 @@ function closeMenus() {
 }
 
 function onVisitClick(event) {
+  const queued = event.target.closest("[data-queue]");
+  if (queued) { selectQueuePatient(Number(queued.dataset.queue)); return; }
   const channel = event.target.closest("[data-channel]");
   if (channel) { setChannel(channel.dataset.channel); return; }
   const statusTab = event.target.closest("[data-online-status]");
