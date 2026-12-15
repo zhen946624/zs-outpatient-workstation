@@ -94,7 +94,7 @@ const queuePatients = [
   ["刘永梅", "女", "159****2107", "A007", 52],
   ["朱凯迪", "男", "150****2108", "A008", 19],
   ["朱彦飞", "男", "151****2109", "A009", 45]
-].map(([name, gender, phone, no, age]) => ({ name, gender, phone, no, age, date: "2026-12-15", status: "已诊" }));
+].map(([name, gender, phone, no, age]) => ({ name, gender, phone, no, age, date: "2026-12-15", status: name === "张品杰" ? "待诊" : "已诊" }));
 
 const state = {
   page: "门诊",
@@ -104,7 +104,10 @@ const state = {
   queueIndex: 0,
   queueQuery: "",
   histOpen: 0,
-  historyOn: true,
+  sideTab: "history",
+  showBrain: false,
+  showTongue: false,
+  tongueDraft: "",
   rx: "",
   herbs: [],
   patents: [],
@@ -244,7 +247,6 @@ function renderClinic() {
           <button type="button" class="green-text" id="newVisitPatient">新建患者</button>
           <button type="button" class="primary" id="finishBtn">完成接诊</button>
           <button type="button" id="deleteBtn">删除</button>
-          <button type="button" id="printBtn" ${state.finished ? "" : "disabled"}>打印</button>
         </div>
       </div>
       <div class="visit-body">
@@ -316,8 +318,8 @@ function renderClinic() {
         </div>
         <div id="rxMount"></div>
       </section>
-      <section class="card extra-row"><label for="note">注意事项</label><input id="note" placeholder=""></section>
-      <section class="card extra-row"><strong>附加费</strong><div class="fee-list" id="feeList"><button type="button" class="inline-link add-fee" id="addFee">添加附加费</button></div></section>
+      <section class="card extra-row"><label for="note">注意事项</label><input id="note" placeholder="请输入注意事项"></section>
+      <section class="card extra-row"><strong>附加费</strong><div class="fee-list" id="feeList"><button type="button" class="add-fee" id="addFee">点击添加附加费</button></div></section>
     </div>`;
 }
 
@@ -344,12 +346,27 @@ function renderOnline() {
     </section>`;
 }
 
-function renderHistory() {
-  $("historyColumn").innerHTML = `
-    <button type="button" class="side-heading" id="brainBtn"><span><img class="vip" src="assets/vip.png${location.search}" alt="">仲圣大脑</span>${icon("right")}</button>
-    <button type="button" class="side-heading" id="tongueBtn"><span>舌象分析 <small class="tongue-badge">${state.patientName}</small></span>${icon("right")}</button>
-    <button type="button" class="side-heading" id="historyToggle"><span>就诊历史 <small class="history-count">（${history.length}）</small></span>${icon(state.historyOn ? "down" : "right")}</button>
-    <div class="history-list" id="historyList" ${state.historyOn ? "" : "hidden"}>
+function esc(value) {
+  return String(value || "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+}
+function sideTabs() {
+  const tabs = [["history", `就诊历史 <small class="history-count">（${history.length}）</small>`]];
+  if (state.showBrain) tabs.push(["brain", `<img class="vip" src="assets/vip.png${location.search}" alt="">仲圣大脑`]);
+  if (state.showTongue) tabs.push(["tongue", `舌象分析 <small class="tongue-badge">${esc(state.patientName)}</small>`]);
+  if (!tabs.some(([id]) => id === state.sideTab)) state.sideTab = "history";
+  return `<div class="side-tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" role="tab" data-side="${id}" aria-selected="${state.sideTab === id}">${label}</button>`).join("")}</div>`;
+}
+function sidePane() {
+  if (state.sideTab === "brain") {
+    const complaint = $("complaint") ? $("complaint").value.trim() : "";
+    const diagnosis = $("diagnosis") ? $("diagnosis").value.trim() : "";
+    return `<div class="side-tool"><p>辅助诊疗参考，供执业中医师核对，不会自动写入诊断或处方。</p><p>主诉：${esc(complaint) || "未填写"}</p><p>诊断：${esc(diagnosis) || "未填写"}</p></div>`;
+  }
+  if (state.sideTab === "tongue") {
+    const draft = state.tongueDraft || ($("observations") ? $("observations").value : "");
+    return `<div class="side-tool"><label class="stack">舌象记录<textarea id="tongueText" rows="6">${esc(draft)}</textarea></label><button type="button" class="primary" id="saveTongue">写入病历</button></div>`;
+  }
+  return `<div class="history-list" id="historyList">
       ${history.map((item, i) => `
         <article class="history-entry ${state.histOpen === i ? "open" : ""}">
           <button type="button" class="history-row" data-hist="${i}" aria-expanded="${state.histOpen === i}">
@@ -364,6 +381,16 @@ function renderHistory() {
           </div>` : ""}
         </article>`).join("")}
     </div>`;
+}
+function renderHistory() {
+  $("historyColumn").innerHTML = sideTabs() + sidePane();
+}
+function revealSide(tab) {
+  if (tab === "brain") state.showBrain = true;
+  if (tab === "tongue") state.showTongue = true;
+  state.sideTab = tab;
+  closeMenus();
+  renderHistory();
 }
 
 function renderRx() {
@@ -393,7 +420,7 @@ function renderRx() {
 
 function renderFees() {
   const list = $("feeList");
-  list.innerHTML = state.fees.map((item) => `<span class="pill">${item.name} ¥${item.price}</span>`).join("") + '<button type="button" class="inline-link add-fee" id="addFee">添加附加费</button>';
+  list.innerHTML = state.fees.map((item) => `<span class="pill">${item.name} ¥${item.price}</span>`).join("") + '<button type="button" class="add-fee" id="addFee">点击添加附加费</button>';
   $("visitFee").textContent = String(state.fees.reduce((sum, item) => sum + item.price, 0) + state.herbs.length * 2);
 }
 
@@ -519,6 +546,7 @@ function selectQueuePatient(index) {
   $("visitGender").value = item.gender;
   $("visitPhone").textContent = item.phone;
   $("ageY").textContent = item.age;
+  renderHistory();
 }
 function setChannel(name) {
   state.channel = name;
@@ -610,6 +638,7 @@ function bind() {
   $("visit").addEventListener("input", (event) => {
     if (event.target.id === "observations") showList("observationChoices", "observations");
     if (event.target.id === "diagnosis") showList("diagnosisChoices", "diagnosis");
+    if (event.target.id === "tongueText") state.tongueDraft = event.target.value;
   });
   $("visit").addEventListener("focusout", (event) => {
     const entry = event.target.closest(".record-entry");
@@ -706,16 +735,19 @@ function onVisitClick(event) {
     renderHistory();
     return;
   }
-  if (event.target.id === "historyToggle") {
-    state.historyOn = !state.historyOn;
+  const sideTab = event.target.closest("[data-side]");
+  if (sideTab) {
+    state.sideTab = sideTab.dataset.side;
     renderHistory();
     return;
   }
-  if (event.target.id === "brainBtn") {
-    openModal("仲圣大脑", "<p>此处展示辅助诊疗入口。</p>", "确认", () => true);
+  if (event.target.id === "saveTongue") {
+    const text = $("tongueText").value;
+    state.tongueDraft = text;
+    $("observations").value = text;
+    toast("已写入病历");
     return;
   }
-  if (event.target.id === "tongueBtn") { openObservation("舌象记录"); return; }
   const term = event.target.closest("[data-term]");
   if (term) { applyComplaint(term.dataset.term, term.dataset.group); return; }
   const choice = event.target.closest("[data-choice]");
@@ -766,8 +798,8 @@ function onVisitClick(event) {
     return;
   }
   if (event.target.id === "process") toast(event.target.checked ? "已标记加工" : "已取消加工");
-  if (event.target.id === "assistBtn") {
-    openModal("辅助诊疗", "<p>此处展示辅助诊疗入口。请根据实际情况填写主诉与诊断。</p>", "确认", () => true);
+  if (event.target.closest("#assistBtn")) {
+    revealSide("brain");
     return;
   }
   if (event.target.id === "newVisitPatient") { openNewPatient(true); return; }
@@ -776,7 +808,6 @@ function onVisitClick(event) {
     if (!$("complaint").value.trim() || !$("diagnosis").value.trim()) { toast("请填写主诉和诊断后再完成接诊"); return; }
     openModal("确认完成接诊", "<p>确认后，本次接诊将出现在右侧就诊历史中。</p>", "确认", () => {
       state.finished = true;
-      $("printBtn").disabled = false;
       $("visitState").textContent = "已完成";
       history.unshift({ name: $("diagnosis").value.trim(), doctor: "演示医生", date: "12-10", onset: "2026-12-10", chief: $("complaint").value.trim(), dx: $("diagnosis").value.trim(), time: "2026-12-10 15:30:00", fee: $("visitFee").textContent, herbs: state.herbs.map((row) => row.slice()) });
       state.histOpen = 0;
@@ -799,15 +830,11 @@ function onVisitClick(event) {
       state.finished = false;
       renderRx();
       renderFees();
-      $("printBtn").disabled = true;
       $("visitState").textContent = "第" + state.visitNo + "次就诊";
       toast("已清空本次接诊");
       return true;
     });
     return;
-  }
-  if (event.target.id === "printBtn") {
-    openPrint({ name: $("visitName").textContent, onset: "2026-12-10", chief: $("complaint").value, dx: $("diagnosis").value });
   }
 }
 
@@ -896,7 +923,7 @@ function openInstructions() {
 }
 function openPanel(kind) {
   if (kind === "voice") toast("可在病历中直接填写文字。");
-  if (kind === "tongue") openObservation("舌象记录");
+  if (kind === "tongue") { revealSide("tongue"); return; }
   if (kind === "survey") openObservation("问诊单");
   if (kind === "tongue-pulse") openObservation("舌脉选择");
   if (kind === "upload") $("recordFile").click();
