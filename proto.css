@@ -138,19 +138,21 @@ button.settings svg.gear-outline path {
 .side-tabs {
   display: flex;
   align-items: stretch;
-  gap: 0;
+  justify-content: flex-start;
+  gap: 16px;
   min-height: 48px;
-  padding: 0 4px;
+  padding: 0 15px;
   background: #fafbfc;
   border-bottom: 1px solid var(--line);
 }
 .side-tabs button,
 .side-tabs button:hover {
-  flex: 1 1 0;
+  flex: none;
+  justify-content: flex-start;
   width: auto;
   min-width: 0;
   min-height: 46px;
-  padding: 0 4px;
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -158,6 +160,7 @@ button.settings svg.gear-outline path {
   color: #464f5f;
   font-size: 13px;
   font-weight: 650;
+  text-align: left;
   white-space: nowrap;
 }
 .side-tabs button[aria-selected="true"],
