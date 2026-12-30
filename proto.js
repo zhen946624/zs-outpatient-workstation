@@ -440,8 +440,7 @@ function sidePane() {
 }
 function interactionNotes() {
   return `<section class="interact-note"><h3>交互说明</h3><ul>
-    <li>点击左侧患者，切换当前接诊。</li>
-    <li>点击辅助诊疗，右侧出现仲圣大脑。</li>
+    <li>未完成接诊前，病历和处方有哪些内容，打印哪些内容。</li>
     <li>门诊病历「更多」里点舌象分析，右侧出现舌象分析。</li>
     <li>点击模版，打开处方模版。</li>
     <li>单击方剂名称查看详情，双击名称使用该处方模版。</li>
