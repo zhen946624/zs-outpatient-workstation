@@ -309,6 +309,7 @@ function renderClinic() {
             <button type="button" id="printBtn" aria-expanded="false" aria-haspopup="menu">打印</button>
             <div class="print-menu" id="printMenu" hidden role="menu">
               <button type="button" data-print="病历">病历</button>
+              <button type="button" data-print="处方">处方</button>
               <button type="button" data-print="用药标签">用药标签</button>
               <button type="button" data-print="患者标签">患者标签</button>
               <button type="button" data-print="诊断证明书">诊断证明书</button>
@@ -429,7 +430,7 @@ function sidePane() {
 function interactionNotes() {
   return `<section class="interact-note"><h3>交互说明</h3><ul>
     <li>未完成接诊前，病历和处方有哪些内容，打印哪些内容。</li>
-    <li>点击打印，可选择病历、用药标签、患者标签或诊断证明书。</li>
+    <li>点击打印，可选择病历、处方、用药标签、患者标签或诊断证明书。</li>
     <li>进入页面默认中号字体，点字号可切换大小。</li>
   </ul></section>`;
 }
