@@ -180,8 +180,7 @@ const state = {
   tplTab: "仲圣方剂",
   tplGroup: "仲圣经方",
   tplName: "三物黄芩汤",
-  tplQuery: "",
-  tplChecked: ["三物黄芩汤"]
+  tplQuery: ""
 };
 
 const $ = (id) => document.getElementById(id);
@@ -248,6 +247,7 @@ function render() {
         </main>
       </div>
     </div>
+    ${interactionNotes()}
     <dialog class="modal" id="modal"><form class="modal-content" method="dialog">
       <header><h2 id="modalTitle"></h2><button type="button" class="icon-button" id="modalClose">×</button></header>
       <div class="modal-body" id="modalBody"></div>
@@ -305,6 +305,7 @@ function renderClinic() {
           <button type="button" id="backBtn">返回</button>
           <button type="button" class="green-text" id="newVisitPatient">新建患者</button>
           <button type="button" class="primary" id="finishBtn">完成接诊</button>
+          <button type="button" id="printBtn">打印</button>
           <button type="button" id="deleteBtn">删除</button>
         </div>
       </div>
@@ -442,12 +443,13 @@ function interactionNotes() {
     <li>点击左侧患者，切换当前接诊。</li>
     <li>点击辅助诊疗，右侧出现仲圣大脑。</li>
     <li>门诊病历「更多」里点舌象分析，右侧出现舌象分析。</li>
-    <li>点击模版，选择方剂后点使用，写入当前处方。</li>
+    <li>点击模版，打开处方模版。</li>
+    <li>单击方剂名称查看详情，双击名称使用该处方模版。</li>
     <li>进入页面默认中号字体，点字号可切换大小。</li>
   </ul></section>`;
 }
 function renderHistory() {
-  $("historyColumn").innerHTML = sideTabs() + interactionNotes() + sidePane();
+  $("historyColumn").innerHTML = sideTabs() + sidePane();
 }
 function currentFormulas() {
   const groups = formulaBook[state.tplTab] || {};
@@ -477,7 +479,7 @@ function renderTemplate() {
         <div class="tpl-tabs">${Object.keys(formulaBook).map((name) => `<button type="button" data-tpl-tab="${name}" aria-selected="${state.tplTab === name}">${name}</button>`).join("")}</div>
         <div class="tpl-groups">${groups.map((name) => `<button type="button" data-tpl-group="${name}" class="${state.tplGroup === name ? "current" : ""}">${folder}<span>${name}</span></button>`).join("")}</div>
       </aside>
-      <div class="tpl-list">${formulas.length ? formulas.map((item) => `<button type="button" class="tpl-item${item.name === state.tplName ? " current" : ""}" data-tpl-name="${item.name}"><span class="tpl-check${state.tplChecked.includes(item.name) ? " on" : ""}" data-tpl-check="${item.name}"></span><span>${item.name}</span></button>`).join("") : '<p class="empty">没有匹配的模版</p>'}</div>
+      <div class="tpl-list">${formulas.length ? formulas.map((item) => `<button type="button" class="tpl-item${item.name === state.tplName ? " current" : ""}" data-tpl-name="${item.name}"><span>${item.name}</span></button>`).join("") : '<p class="empty">没有匹配的模版</p>'}</div>
       <div class="tpl-detail">${current ? `<div class="tpl-meta"><span>创建人：${esc(current.creator)}</span>${state.tplTab === "仲圣方剂" ? "<span>该剂量由汉代1两约等于15克换算</span>" : ""}</div>
         <section class="tpl-rx"><div class="tpl-rx-head"><strong>中药处方</strong><button type="button" id="tplPriceEdit">编辑售价</button></div>
           <div class="tpl-herbs">${current.herbs.map(([name, dose]) => `<div><b>${esc(name)}</b><span>${esc(dose)}g</span></div>`).join("")}</div>
@@ -500,7 +502,6 @@ function openTemplate() {
   state.tplGroup = "仲圣经方";
   state.tplName = "三物黄芩汤";
   state.tplQuery = "";
-  state.tplChecked = ["三物黄芩汤"];
   $("tplMask").hidden = false;
   renderTemplate();
 }
@@ -510,8 +511,7 @@ function closeTemplate() {
 }
 function useTemplate() {
   const group = (formulaBook[state.tplTab] || {})[state.tplGroup] || [];
-  const picked = group.filter((item) => state.tplChecked.includes(item.name));
-  const list = picked.length ? picked : (currentFormula() ? [currentFormula()] : []);
+  const list = currentFormula() ? [currentFormula()] : [];
   if (!list.length) { toast("请选择模版"); return; }
   state.rx = "中药";
   list.forEach((item) => item.herbs.forEach((row) => state.herbs.push(row.slice())));
@@ -788,6 +788,8 @@ function bind() {
     toast(names.length ? "已添加 " + names.length + " 个病历附件。" : "请先选择病历附件。");
     $("recordFile").value = "";
   });
+  let tplClickName = "";
+  let tplClickAt = 0;
   $("tplMask").addEventListener("click", (event) => {
     if (event.target.id === "tplMask" || event.target.id === "tplClose") { closeTemplate(); return; }
     const tab = event.target.closest("[data-tpl-tab]");
@@ -797,7 +799,6 @@ function bind() {
       state.tplQuery = "";
       const first = (formulaBook[state.tplTab][state.tplGroup] || [])[0];
       state.tplName = first ? first.name : "";
-      state.tplChecked = first ? [first.name] : [];
       renderTemplate();
       return;
     }
@@ -809,16 +810,22 @@ function bind() {
       renderTemplate();
       return;
     }
-    const check = event.target.closest("[data-tpl-check]");
-    if (check) {
-      const name = check.dataset.tplCheck;
-      state.tplChecked = state.tplChecked.includes(name) ? state.tplChecked.filter((item) => item !== name) : state.tplChecked.concat(name);
+    const item = event.target.closest("[data-tpl-name]");
+    if (item) {
+      const name = item.dataset.tplName;
+      const now = Date.now();
+      if (tplClickName === name && now - tplClickAt < 400) {
+        tplClickName = "";
+        state.tplName = name;
+        useTemplate();
+        return;
+      }
+      tplClickName = name;
+      tplClickAt = now;
       state.tplName = name;
       renderTemplate();
       return;
     }
-    const item = event.target.closest("[data-tpl-name]");
-    if (item) { state.tplName = item.dataset.tplName; renderTemplate(); return; }
     if (event.target.id === "tplUse") { useTemplate(); return; }
     if (event.target.id === "tplPriceEdit") {
       const current = currentFormula();
@@ -1000,6 +1007,10 @@ function onVisitClick(event) {
       toast("本次接诊已完成");
       return true;
     });
+    return;
+  }
+  if (event.target.id === "printBtn") {
+    openPrint({ name: $("visitName").textContent, onset: "2026-12-15", chief: $("complaint").value, dx: $("diagnosis").value });
     return;
   }
   if (event.target.id === "deleteBtn") {
