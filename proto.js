@@ -52,6 +52,59 @@ const recordChoices = {
 
 const rxCategories = ["贴敷", "治疗", "套餐", "其他", "模板", "用药说明"];
 
+function formula(name, herbs, price, creator) {
+  return {
+    name,
+    herbs,
+    price: price || "10.00",
+    creator: creator || "系统内置",
+    frequency: "1剂 1日1剂 1日3次 每次100ml 饭后服用",
+    method: "加冷水1600ml，泡40分钟以上（泡透），大火煮开，小火再煮40分钟以上，余下约400ml。去渣，温服200mL"
+  };
+}
+const classicFormulas = [
+  formula("三物黄芩汤", [["黄芩", "15"], ["苦参", "30"], ["干地黄", "60"]]),
+  formula("腹胎散", [["当归", "10"], ["川芎", "6"], ["白芍", "10"], ["白术", "10"]]),
+  formula("血府逐瘀汤", [["桃仁", "12"], ["红花", "9"], ["当归", "9"], ["生地黄", "9"], ["川芎", "5"]]),
+  formula("泻心汤", [["大黄", "6"], ["黄连", "3"], ["黄芩", "3"]]),
+  formula("麻黄杏仁薏苡甘草汤", [["麻黄", "9"], ["杏仁", "6"], ["薏苡仁", "15"], ["甘草", "6"]]),
+  formula("侯氏黑散", [["菊花", "40"], ["白术", "10"], ["防风", "10"], ["桔梗", "8"]]),
+  formula("桂枝去芍药汤", [["桂枝", "9"], ["甘草", "6"], ["生姜", "9"], ["大枣", "4"]]),
+  formula("风引汤", [["大黄", "12"], ["干姜", "12"], ["龙骨", "12"], ["牡蛎", "12"]]),
+  formula("补阳还五汤", [["黄芪", "120"], ["当归尾", "6"], ["赤芍", "5"], ["地龙", "3"]]),
+  formula("仙方活命饮", [["金银花", "9"], ["陈皮", "9"], ["当归", "6"], ["防风", "6"]]),
+  formula("镇肝熄风汤", [["怀牛膝", "30"], ["代赭石", "30"], ["龙骨", "15"], ["牡蛎", "15"]]),
+  formula("定喘汤", [["白果", "9"], ["麻黄", "9"], ["款冬花", "9"], ["半夏", "9"]]),
+  formula("归脾汤", [["白术", "9"], ["茯神", "9"], ["黄芪", "12"], ["龙眼肉", "12"], ["酸枣仁", "12"]]),
+  formula("小柴胡汤", [["柴胡", "24"], ["黄芩", "9"], ["人参", "9"], ["半夏", "9"], ["甘草", "9"]]),
+  formula("桂枝汤", [["桂枝", "9"], ["芍药", "9"], ["甘草", "6"], ["生姜", "9"], ["大枣", "4"]])
+];
+function halfFormulas(list) {
+  return list.map((item) => formula(item.name, item.herbs.map(([name, dose]) => [name, String(Number(dose) / 2)]), item.price));
+}
+const formulaBook = {
+  "仲圣方剂": {
+    "仲圣经方": classicFormulas,
+    "仲圣经方（半量）": halfFormulas(classicFormulas),
+    "常量经方": [
+      formula("桂枝汤", [["桂枝", "9"], ["芍药", "9"], ["甘草", "6"], ["生姜", "9"], ["大枣", "4"]]),
+      formula("麻黄汤", [["麻黄", "9"], ["桂枝", "6"], ["杏仁", "6"], ["甘草", "3"]]),
+      formula("白虎汤", [["石膏", "50"], ["知母", "18"], ["甘草", "6"], ["粳米", "9"]])
+    ]
+  },
+  "诊所公用": {
+    "诊所方": [
+      formula("诊所感冒方", [["荆芥", "10"], ["防风", "10"], ["桔梗", "6"], ["甘草", "3"]], "18.00", "示例中医门诊"),
+      formula("诊所咳嗽方", [["杏仁", "10"], ["桔梗", "6"], ["紫菀", "10"], ["甘草", "3"]], "16.00", "示例中医门诊")
+    ]
+  },
+  "个人专用": {
+    "我的方": [
+      formula("个人调理方", [["党参", "15"], ["白术", "10"], ["茯苓", "10"], ["甘草", "6"]], "22.00", "示例医生 A")
+    ]
+  }
+};
+
 const ages = [10, 30, 38, 22, 18, 10, 60, 23, 45, 9, 32, 30, 45, 16, 30, 29, 28, 42];
 const onlineIds = new Set([2, 5, 8, 13]);
 const patients = ages.map((age, index) => {
@@ -123,7 +176,12 @@ const state = {
   mainTab: "患者档案",
   detailTab: "患者详情",
   onlineIndex: 0,
-  menu: ""
+  menu: "",
+  tplTab: "仲圣方剂",
+  tplGroup: "仲圣经方",
+  tplName: "三物黄芩汤",
+  tplQuery: "",
+  tplChecked: ["三物黄芩汤"]
 };
 
 const $ = (id) => document.getElementById(id);
@@ -144,7 +202,7 @@ function navIcon(item) {
 
 function render() {
   $("root").innerHTML = `
-    <div class="app queue-open" id="app">
+    <div class="app queue-open medium-text" id="app">
       <aside class="rail" aria-label="工作站导航"><nav>
         ${navItems.map((item) => `<button type="button" data-nav="${item[0]}" class="${item[0] === "门诊" ? "active" : ""}">${navIcon(item)}<span>${item[0]}</span>${item[2] ? `<small>${item[2]}</small>` : ""}</button>`).join("")}
       </nav></aside>
@@ -196,6 +254,7 @@ function render() {
       <footer id="modalFoot"></footer>
     </form></dialog>
     <div class="toast" id="toast" hidden></div>
+    <div class="tpl-mask" id="tplMask" hidden></div>
   `;
   renderQueue();
   renderClinic();
@@ -290,9 +349,7 @@ function renderClinic() {
           <div class="medical-row observations-row"><label for="observations">望闻问切</label><div class="record-entry"><input id="observations" autocomplete="off" role="combobox" aria-expanded="false">
             <div class="record-choices" id="observationChoices" hidden role="listbox"></div>
           </div>
-            <div class="more-actions observation-tools"><button type="button" class="more-trigger inline-link blue-green" data-menu="obsMore" aria-expanded="false">更多 ${icon("down")}</button>
-              <div class="more-popover" id="obsMore" hidden><button type="button" data-panel="survey">问诊单</button><button type="button" data-panel="tongue-pulse">舌脉选择</button></div>
-            </div>
+            <div class="observation-tools"><button type="button" class="inline-link blue-green" data-panel="survey">问诊单</button><button type="button" class="inline-link blue-green" data-panel="tongue-pulse">舌脉选择</button></div>
           </div>
           <div class="medical-row"><label for="diagnosis">诊断 <span class="required">*</span></label><div class="record-entry"><input id="diagnosis" aria-required="true" autocomplete="off" role="combobox" aria-expanded="false">
             <div class="record-choices" id="diagnosisChoices" hidden role="listbox"></div>
@@ -304,9 +361,7 @@ function renderClinic() {
           <div class="category-actions">
             <button type="button" data-rx="中药" aria-pressed="false">中药</button>
             <button type="button" data-rx="成药" aria-pressed="false">成药</button>
-            <div class="more-actions"><button type="button" class="more-trigger" data-menu="rxMore" aria-expanded="false">更多 ${icon("down")}</button>
-              <div class="more-popover" id="rxMore" hidden>${rxCategories.map((name) => `<button type="button" data-pick="${name}">${name}</button>`).join("")}</div>
-            </div>
+            <button type="button" class="more-trigger" id="tplBtn">模版 ${icon("down")}</button>
             <div class="settings-anchor prescription-settings"><button type="button" class="settings" data-menu="rxSet" aria-label="处方设置" aria-expanded="false">${icon("setting")}</button>
               <div class="settings-flyout" id="rxSet" hidden>
                 <div class="medical-settings-head"><h2>处方设置</h2></div>
@@ -382,8 +437,87 @@ function sidePane() {
         </article>`).join("")}
     </div>`;
 }
+function interactionNotes() {
+  return `<section class="interact-note"><h3>交互说明</h3><ul>
+    <li>点击左侧患者，切换当前接诊。</li>
+    <li>点击辅助诊疗，右侧出现仲圣大脑。</li>
+    <li>门诊病历「更多」里点舌象分析，右侧出现舌象分析。</li>
+    <li>点击模版，选择方剂后点使用，写入当前处方。</li>
+    <li>进入页面默认中号字体，点字号可切换大小。</li>
+  </ul></section>`;
+}
 function renderHistory() {
-  $("historyColumn").innerHTML = sideTabs() + sidePane();
+  $("historyColumn").innerHTML = sideTabs() + interactionNotes() + sidePane();
+}
+function currentFormulas() {
+  const groups = formulaBook[state.tplTab] || {};
+  const list = groups[state.tplGroup] || [];
+  const query = state.tplQuery.trim();
+  return query ? list.filter((item) => item.name.includes(query)) : list;
+}
+function currentFormula() {
+  const groups = formulaBook[state.tplTab] || {};
+  const list = groups[state.tplGroup] || [];
+  return list.find((item) => item.name === state.tplName) || currentFormulas()[0] || list[0] || null;
+}
+function renderTemplate() {
+  const mask = $("tplMask");
+  if (!mask || mask.hidden) return;
+  const groups = Object.keys(formulaBook[state.tplTab] || {});
+  if (!groups.includes(state.tplGroup)) state.tplGroup = groups[0] || "";
+  const formulas = currentFormulas();
+  const current = currentFormula();
+  if (current) state.tplName = current.name;
+  const folder = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4l1.2 1.5H14.5v8H1.5z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+  mask.innerHTML = `<section class="tpl-dialog" role="dialog" aria-modal="true" aria-label="处方模版">
+    <header class="tpl-head"><strong>仲圣方剂</strong><span>${current ? esc(current.name) : ""}</span><button type="button" class="tpl-close" id="tplClose" aria-label="关闭">×</button></header>
+    <div class="tpl-body">
+      <aside class="tpl-side">
+        <label class="tpl-search">${icon("search")}<input id="tplSearch" value="${esc(state.tplQuery)}" placeholder="搜索处方模版"></label>
+        <div class="tpl-tabs">${Object.keys(formulaBook).map((name) => `<button type="button" data-tpl-tab="${name}" aria-selected="${state.tplTab === name}">${name}</button>`).join("")}</div>
+        <div class="tpl-groups">${groups.map((name) => `<button type="button" data-tpl-group="${name}" class="${state.tplGroup === name ? "current" : ""}">${folder}<span>${name}</span></button>`).join("")}</div>
+      </aside>
+      <div class="tpl-list">${formulas.length ? formulas.map((item) => `<button type="button" class="tpl-item${item.name === state.tplName ? " current" : ""}" data-tpl-name="${item.name}"><span class="tpl-check${state.tplChecked.includes(item.name) ? " on" : ""}" data-tpl-check="${item.name}"></span><span>${item.name}</span></button>`).join("") : '<p class="empty">没有匹配的模版</p>'}</div>
+      <div class="tpl-detail">${current ? `<div class="tpl-meta"><span>创建人：${esc(current.creator)}</span>${state.tplTab === "仲圣方剂" ? "<span>该剂量由汉代1两约等于15克换算</span>" : ""}</div>
+        <section class="tpl-rx"><div class="tpl-rx-head"><strong>中药处方</strong><button type="button" id="tplPriceEdit">编辑售价</button></div>
+          <div class="tpl-herbs">${current.herbs.map(([name, dose]) => `<div><b>${esc(name)}</b><span>${esc(dose)}g</span></div>`).join("")}</div>
+          <p class="tpl-frequency">用药频率：${esc(current.frequency)}</p>
+          <p class="tpl-price">模版售价：<b>¥${esc(current.price)}</b></p>
+          <p class="tpl-method">煎服方法：${esc(current.method)}</p>
+        </section>` : '<p class="empty">请选择模版</p>'}</div>
+    </div>
+    <footer class="tpl-foot"><button type="button" class="primary" id="tplUse">使用</button></footer>
+  </section>`;
+  const search = $("tplSearch");
+  if (search && state.tplFocus) {
+    search.focus();
+    search.setSelectionRange(search.value.length, search.value.length);
+    state.tplFocus = false;
+  }
+}
+function openTemplate() {
+  state.tplTab = "仲圣方剂";
+  state.tplGroup = "仲圣经方";
+  state.tplName = "三物黄芩汤";
+  state.tplQuery = "";
+  state.tplChecked = ["三物黄芩汤"];
+  $("tplMask").hidden = false;
+  renderTemplate();
+}
+function closeTemplate() {
+  $("tplMask").hidden = true;
+  $("tplMask").innerHTML = "";
+}
+function useTemplate() {
+  const group = (formulaBook[state.tplTab] || {})[state.tplGroup] || [];
+  const picked = group.filter((item) => state.tplChecked.includes(item.name));
+  const list = picked.length ? picked : (currentFormula() ? [currentFormula()] : []);
+  if (!list.length) { toast("请选择模版"); return; }
+  state.rx = "中药";
+  list.forEach((item) => item.herbs.forEach((row) => state.herbs.push(row.slice())));
+  renderRx();
+  closeTemplate();
+  toast("已使用模版");
 }
 function revealSide(tab) {
   if (tab === "brain") state.showBrain = true;
@@ -608,8 +742,10 @@ function bind() {
     $("themeBtn").setAttribute("aria-pressed", String(on));
   };
   $("fontBtn").onclick = () => {
-    const on = $("app").classList.toggle("large-text");
-    $("fontBtn").setAttribute("aria-pressed", String(on));
+    const large = !$("app").classList.contains("large-text");
+    $("app").classList.toggle("large-text", large);
+    $("app").classList.toggle("medium-text", !large);
+    $("fontBtn").setAttribute("aria-pressed", String(large));
   };
   $("fullBtn").onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -651,6 +787,53 @@ function bind() {
     state.files.push(...names);
     toast(names.length ? "已添加 " + names.length + " 个病历附件。" : "请先选择病历附件。");
     $("recordFile").value = "";
+  });
+  $("tplMask").addEventListener("click", (event) => {
+    if (event.target.id === "tplMask" || event.target.id === "tplClose") { closeTemplate(); return; }
+    const tab = event.target.closest("[data-tpl-tab]");
+    if (tab) {
+      state.tplTab = tab.dataset.tplTab;
+      state.tplGroup = Object.keys(formulaBook[state.tplTab])[0];
+      state.tplQuery = "";
+      const first = (formulaBook[state.tplTab][state.tplGroup] || [])[0];
+      state.tplName = first ? first.name : "";
+      state.tplChecked = first ? [first.name] : [];
+      renderTemplate();
+      return;
+    }
+    const group = event.target.closest("[data-tpl-group]");
+    if (group) {
+      state.tplGroup = group.dataset.tplGroup;
+      const first = currentFormulas()[0];
+      state.tplName = first ? first.name : "";
+      renderTemplate();
+      return;
+    }
+    const check = event.target.closest("[data-tpl-check]");
+    if (check) {
+      const name = check.dataset.tplCheck;
+      state.tplChecked = state.tplChecked.includes(name) ? state.tplChecked.filter((item) => item !== name) : state.tplChecked.concat(name);
+      state.tplName = name;
+      renderTemplate();
+      return;
+    }
+    const item = event.target.closest("[data-tpl-name]");
+    if (item) { state.tplName = item.dataset.tplName; renderTemplate(); return; }
+    if (event.target.id === "tplUse") { useTemplate(); return; }
+    if (event.target.id === "tplPriceEdit") {
+      const current = currentFormula();
+      if (!current) return;
+      const next = window.prompt("模版售价", current.price);
+      if (next == null) return;
+      current.price = next.trim() || current.price;
+      renderTemplate();
+    }
+  });
+  $("tplMask").addEventListener("input", (event) => {
+    if (event.target.id !== "tplSearch") return;
+    state.tplQuery = event.target.value;
+    state.tplFocus = true;
+    renderTemplate();
   });
   $("archive").addEventListener("click", onArchiveClick);
   $("archive").addEventListener("input", (event) => {
@@ -802,6 +985,7 @@ function onVisitClick(event) {
     revealSide("brain");
     return;
   }
+  if (event.target.id === "tplBtn") { openTemplate(); return; }
   if (event.target.id === "newVisitPatient") { openNewPatient(true); return; }
   if (event.target.id === "backBtn" || event.target.id === "switchBtn") { toast("请从左侧患者列表选择患者"); return; }
   if (event.target.id === "finishBtn") {
