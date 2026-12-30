@@ -282,3 +282,30 @@ body { padding-right: 260px; }
 .tpl-price b { color: #f5222d; font-weight: 500; }
 .tpl-foot { display: flex; justify-content: flex-end; padding: 10px 16px 14px; }
 .tpl-foot .primary { min-width: 72px; }
+.print-anchor { position: relative; }
+.print-menu {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 112px;
+  padding: 6px 0;
+  border: 1px solid #e6e8eb;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(28, 36, 48, .12);
+}
+.page-actions .print-menu button,
+.page-actions .print-menu button:hover {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #303133;
+}
+.page-actions .print-menu button:hover { color: var(--green); }

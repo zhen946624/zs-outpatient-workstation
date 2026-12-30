@@ -305,7 +305,15 @@ function renderClinic() {
           <button type="button" id="backBtn">返回</button>
           <button type="button" class="green-text" id="newVisitPatient">新建患者</button>
           <button type="button" class="primary" id="finishBtn">完成接诊</button>
-          <button type="button" id="printBtn">打印</button>
+          <div class="print-anchor">
+            <button type="button" id="printBtn" aria-expanded="false" aria-haspopup="menu">打印</button>
+            <div class="print-menu" id="printMenu" hidden role="menu">
+              <button type="button" data-print="病历">病历</button>
+              <button type="button" data-print="用药标签">用药标签</button>
+              <button type="button" data-print="患者标签">患者标签</button>
+              <button type="button" data-print="诊断证明书">诊断证明书</button>
+            </div>
+          </div>
           <button type="button" id="deleteBtn">删除</button>
         </div>
       </div>
@@ -326,20 +334,8 @@ function renderClinic() {
     </section>
     <div class="treatment-plan">
       <section class="card medical-card">
-        <div class="section-head"><h2>门诊病历</h2><div class="section-actions">
-          <div class="more-actions"><button type="button" class="more-trigger" data-menu="emrMore" aria-expanded="false">更多 ${icon("down")}</button>
-            <div class="more-popover" id="emrMore" hidden><button type="button" data-panel="voice">语音输入</button><button type="button" data-panel="tongue">舌象分析</button><button type="button" data-panel="upload">上传病历</button><button type="button" data-panel="parse">病历解析</button></div>
-          </div>
-          <input id="recordFile" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" hidden>
-          <div class="settings-anchor medical-settings"><button type="button" class="settings" data-menu="emrSet" aria-label="病历设置" aria-expanded="false">${icon("setting")}</button>
-            <div class="settings-flyout" id="emrSet" hidden>
-              <div class="medical-settings-head"><div class="medical-settings-tabs"><button type="button" aria-pressed="true">中医格式</button><button type="button" data-toast="已切换为西医格式预览。">西医格式</button></div><button type="button" class="restore-medical-settings" data-toast="已恢复默认病历字段。">恢复默认</button></div>
-              <fieldset class="settings-format"><h3>选择常用的病历类型</h3><div class="settings-format-options"><label><input type="checkbox" checked> 中医格式</label><label><input type="checkbox"> 西医格式</label></div></fieldset>
-              <fieldset><h3>选择需要的病历字段</h3><div class="settings-field-grid"><label><input type="checkbox" checked disabled> 主诉</label><label><input type="checkbox" checked> 望闻问切</label><label><input type="checkbox" checked disabled> 诊断</label><label><input type="checkbox"> 发病日期</label><label><input type="checkbox"> 现病史</label><label><input type="checkbox"> 既往史</label></div></fieldset>
-              <fieldset class="settings-assist"><label><input type="checkbox" checked> 显示辅助诊疗入口</label></fieldset>
-            </div>
-          </div>
-        </div></div>
+        <div class="section-head"><h2>门诊病历</h2></div>
+        <input id="recordFile" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" hidden>
         <div class="medical-form">
           <div class="medical-row complaint-row"><label for="complaint">主诉 <span class="required">*</span></label><div class="record-entry"><input id="complaint" aria-required="true" autocomplete="off" aria-haspopup="dialog">
             <div class="record-choices complaint-choices" id="complaintChoices" hidden role="dialog" aria-label="主诉常用词">
@@ -362,14 +358,6 @@ function renderClinic() {
           <div class="category-actions">
             <button type="button" data-rx="中药" aria-pressed="false">中药</button>
             <button type="button" data-rx="成药" aria-pressed="false">成药</button>
-            <button type="button" class="more-trigger" id="tplBtn">模版 ${icon("down")}</button>
-            <div class="settings-anchor prescription-settings"><button type="button" class="settings" data-menu="rxSet" aria-label="处方设置" aria-expanded="false">${icon("setting")}</button>
-              <div class="settings-flyout" id="rxSet" hidden>
-                <div class="medical-settings-head"><h2>处方设置</h2></div>
-                <div class="prescription-settings-actions"><h3>显示的处方入口</h3><div class="prescription-settings-grid"><label class="checked"><input type="checkbox" checked> 中药</label><label class="checked"><input type="checkbox" checked> 成药</label>${rxCategories.map((name) => `<label><input type="checkbox"> ${name}</label>`).join("")}</div></div>
-                <div class="prescription-preset"><h3>选择默认的处方类型</h3><div class="prescription-settings-grid"><label><input type="radio" name="preset"> 无默认处方</label><label><input type="radio" name="preset" checked> 中药处方-饮片</label><label><input type="radio" name="preset"> 中药处方-颗粒</label><label><input type="radio" name="preset"> 成药处方</label><label><input type="radio" name="preset"> 治疗/理疗-处方</label></div></div>
-              </div>
-            </div>
           </div>
         </div>
         <div id="rxMount"></div>
@@ -441,9 +429,7 @@ function sidePane() {
 function interactionNotes() {
   return `<section class="interact-note"><h3>交互说明</h3><ul>
     <li>未完成接诊前，病历和处方有哪些内容，打印哪些内容。</li>
-    <li>门诊病历「更多」里点舌象分析，右侧出现舌象分析。</li>
-    <li>点击模版，打开处方模版。</li>
-    <li>单击方剂名称查看详情，双击名称使用该处方模版。</li>
+    <li>点击打印，可选择病历、用药标签、患者标签或诊断证明书。</li>
     <li>进入页面默认中号字体，点字号可切换大小。</li>
   </ul></section>`;
 }
@@ -532,7 +518,7 @@ function renderRx() {
   document.querySelectorAll("[data-rx]").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.rx === state.rx)));
   if (state.rx === "中药") {
     mount.innerHTML = `<div class="rx-editors"><section class="rx-editor">
-      <div class="rx-editor-head"><div class="rx-editor-heading"><h3>中药处方一</h3><select aria-label="中药剂型"><option>饮片</option><option>颗粒</option></select></div>
+      <div class="rx-editor-head"><div class="rx-editor-heading"><h3>中药处方一</h3></div>
         <label class="check"><input type="checkbox" id="process"> 加工</label><div class="rx-editor-actions"><button type="button" class="rx-scan">智能识方</button><button type="button" id="saveRx">保存</button><button type="button" id="clearRx">删除</button></div></div>
       <div class="rx-entry-row herbal-medicine-grid">${state.herbs.map((row, i) => `<div class="herbal-medicine-card"><div class="herbal-medicine-dose"><span class="herbal-medicine-name">${row[0]}</span><input value="${row[1]}" aria-label="用量" data-dose="${i}"><span class="herb-unit">g</span></div><button type="button" class="herbal-medicine-remove" data-del-herb="${i}">×</button></div>`).join("")}</div>
       <div class="rx-entry-row herbal"><div class="medicine-entry herb-entry"><input id="herbName" placeholder="输入药名或拼音码" aria-label="药名"><input id="herbDose" class="herb-quantity" placeholder="用量" aria-label="中药用量"></div></div>
@@ -731,7 +717,7 @@ function bind() {
       menuBtn.setAttribute("aria-expanded", String(opening));
       return;
     }
-    if (!event.target.closest(".more-popover, .settings-flyout, .top-menu")) closeMenus();
+    if (!event.target.closest(".more-popover, .settings-flyout, .top-menu, .print-anchor")) closeMenus();
   });
 
   $("clinicBtn").onclick = () => toggleMenu("clinicMenu", "clinicBtn");
@@ -874,8 +860,8 @@ function toggleMenu(id, btn) {
   $(btn).setAttribute("aria-expanded", String(open));
 }
 function closeMenus() {
-  document.querySelectorAll(".more-popover, .settings-flyout, .top-menu").forEach((el) => { el.hidden = true; });
-  document.querySelectorAll("[data-menu], #clinicBtn, #userBtn").forEach((el) => el.setAttribute("aria-expanded", "false"));
+  document.querySelectorAll(".more-popover, .settings-flyout, .top-menu, .print-menu").forEach((el) => { el.hidden = true; });
+  document.querySelectorAll("[data-menu], #clinicBtn, #userBtn, #printBtn").forEach((el) => { if (el) el.setAttribute("aria-expanded", "false"); });
 }
 
 function onVisitClick(event) {
@@ -1009,7 +995,25 @@ function onVisitClick(event) {
     return;
   }
   if (event.target.id === "printBtn") {
-    openPrint({ name: $("visitName").textContent, onset: "2026-12-15", chief: $("complaint").value, dx: $("diagnosis").value });
+    const opening = $("printMenu").hidden;
+    closeMenus();
+    $("printMenu").hidden = !opening;
+    $("printBtn").setAttribute("aria-expanded", String(opening));
+    event.stopPropagation();
+    return;
+  }
+  const printItem = event.target.closest("[data-print]");
+  if (printItem) {
+    closeMenus();
+    openPrint({
+      kind: printItem.dataset.print,
+      name: $("visitName").textContent,
+      onset: "2026-12-15",
+      chief: $("complaint").value,
+      dx: $("diagnosis").value,
+      observations: $("observations").value,
+      herbs: state.herbs
+    });
     return;
   }
   if (event.target.id === "deleteBtn") {
@@ -1104,7 +1108,8 @@ function openObservation(title) {
   });
 }
 function openPrint(item) {
-  openModal("打印预览", `<div class="print-content"><p>${item.name} · ${item.onset}</p><p>主诉：${item.chief || "—"}</p><p>诊断：${item.dx || "—"}</p></div>`, "打印", () => {
+  const herbs = (item.herbs || []).map((row) => `${row[0]} ${row[1]}g`).join("、");
+  openModal(item.kind ? item.kind + " · 打印预览" : "打印预览", `<div class="print-content"><p>${item.name} · ${item.onset}</p>${item.kind ? `<p>${esc(item.kind)}</p>` : ""}<p>主诉：${esc(item.chief || "—")}</p><p>望闻问切：${esc(item.observations || "—")}</p><p>诊断：${esc(item.dx || "—")}</p>${herbs ? `<p>处方：${esc(herbs)}</p>` : ""}</div>`, "打印", () => {
     window.print();
     return true;
   });
